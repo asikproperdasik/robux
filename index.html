@@ -218,41 +218,105 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 </div>
 
 <script>
-var RATE=4.5,RATE_RB=6,PACKS=[[400,0],[800,0],[1700,0],[4500,0],[10000,0]];
-var $=function(i){return document.getElementById(i)},a=$('amt'),g=$('rng');
-function fmt(n){return n.toLocaleString('ru-RU')}
-function cost(n){return Math.round(n*RATE/10)*10}
-function costRb(n){return Math.round(n*RATE_RB/10)*10}
-function clamp(n){return Math.max(100,Math.min(50000,Math.round(n)||100))}
-function render(n){
- $('oa').value=n;
- $('price').textContent=fmt(cost(n))+' ₸';$('price2').textContent=fmt(costRb(n))+' ₸';
- $('per').textContent='≈ '+RATE.toLocaleString('ru-RU')+' ₸ за 1 R$';
- var gp=Math.ceil(n*10/7),net=Math.floor(gp*7/10);
- $('gp').textContent=fmt(gp)+' R$';$('fee').textContent='−'+fmt(gp-net)+' R$';$('net').textContent=fmt(net)+' R$';
- document.querySelectorAll('.pack').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.n==n)});
+var RATE = 4.5, RATE_RB = 6;
+var $ = function(i) { return document.getElementById(i); };
+var a = $('amt'), g = $('rng');
+
+function fmt(n) { return n.toLocaleString('ru-RU'); }
+function cost(n) { return Math.round(n * RATE / 10) * 10; }
+function costRb(n) { return Math.round(n * RATE_RB / 10) * 10; }
+
+function updateCalc(rawVal, fixInput) {
+  var val = parseInt(rawVal, 10);
+  if (isNaN(val)) val = 100;
+  var n = Math.max(100, Math.min(50000, val));
+
+  if (fixInput) a.value = n;
+  g.value = Math.min(n, 10000);
+  $('oa').value = n;
+
+  $('price').textContent = fmt(cost(n)) + ' ₸';
+  $('price2').textContent = fmt(costRb(n)) + ' ₸';
+  $('per').textContent = '≈ ' + RATE.toLocaleString('ru-RU') + ' ₸ за 1 R$';
+
+  var gp = Math.ceil(n * 10 / 7);
+  var net = Math.floor(gp * 7 / 10);
+  $('gp').textContent = fmt(gp) + ' R$';
+  $('fee').textContent = '−' + fmt(gp - net) + ' R$';
+  $('net').textContent = fmt(net) + ' R$';
 }
-function set(n){n=clamp(n);a.value=n;g.value=Math.min(n,10000);render(n)}
-a.addEventListener('input',function(){
- var n=Math.round(+a.value);
- if(!n||n<1)return;
- n=Math.min(n,50000);
- g.value=Math.min(n,10000);render(Math.max(100,n));
+
+a.addEventListener('input', function() {
+  if (a.value !== '') updateCalc(a.value, false);
 });
-a.addEventListener('change',function(){set(+a.value)});
-a.addEventListener('blur',function(){set(+a.value)});
-g.addEventListener('input',function(){set(+g.value)});
-$('form').addEventListener('submit',function(e){e.preventDefault();$('ok').style.display='block';var n=clamp(+a.value);e.target.reset();set(n)});
-set(800);
-(function(){
- if(!('IntersectionObserver' in window))return;
- document.documentElement.classList.add('js');
- var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
- document.querySelectorAll('section h2,.steps li,details,.rev,form.req').forEach(function(el){
-  var i=Array.prototype.indexOf.call(el.parentNode.children,el);
-  el.style.transitionDelay=Math.min(i,5)*70+'ms';
-  el.classList.add('rv');io.observe(el);
- });
+
+a.addEventListener('blur', function() {
+  updateCalc(a.value, true);
+});
+
+g.addEventListener('input', function() {
+  updateCalc(g.value, true);
+});
+
+$('form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  var btn = e.target.querySelector('button[type="submit"]');
+  var okBox = $('ok');
+  var nick = $('nk').value.trim();
+  var contact = $('ct').value.trim();
+  var mode = $('m-rb').checked ? 'Через РБ+' : 'Через геймпасс';
+  var amount = $('oa').value;
+
+  btn.disabled = true;
+  btn.textContent = 'Отправка...';
+  okBox.style.display = 'none';
+
+  try {
+    var res = await fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nick: nick,
+        contact: contact,
+        mode: mode,
+        amount: amount
+      })
+    });
+
+    if (!res.ok) throw new Error('Ошибка отправки');
+
+    okBox.style.display = 'block';
+    e.target.reset();
+    updateCalc(amount, true);
+  } catch (err) {
+    alert('Не удалось отправить заказ. Попробуйте написать напрямую в Telegram: @OnlyLeave');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Отправить заказ';
+  }
+});
+
+updateCalc(800, true);
+
+(function() {
+  if (!('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('js');
+  var io = new IntersectionObserver(function(es) {
+    es.forEach(function(e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+
+  document.querySelectorAll('section h2,.steps li,details,.rev,form.req').forEach(function(el) {
+    var i = Array.prototype.indexOf.call(el.parentNode.children, el);
+    el.style.transitionDelay = Math.min(i, 5) * 70 + 'ms';
+    el.classList.add('rv');
+    io.observe(el);
+  });
 })();
 </script>
 </body>

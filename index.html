@@ -241,6 +241,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 var RATE = 4.5, RATE_RB = 6;
 var $ = function(i) { return document.getElementById(i); };
 var a = $('amt'), g = $('rng');
+var pendingOrder = null;
 
 function fmt(n) { return n.toLocaleString('ru-RU'); }
 function cost(n) { return Math.round(n * RATE / 10) * 10; }
@@ -278,44 +279,87 @@ g.addEventListener('input', function() {
   updateCalc(g.value, true);
 });
 
-$('form').addEventListener('submit', async function(e) {
+var copyBtn = $('copy-card-btn');
+if (copyBtn) {
+  copyBtn.addEventListener('click', function() {
+    var cardText = $('pay-card').textContent.replace(/\s+/g, '');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(cardText);
+    }
+    var btn = this;
+    btn.textContent = 'Скопировано!';
+    setTimeout(function() { btn.textContent = 'Копировать'; }, 2000);
+  });
+}
+
+// Шаг 1: показываем блок с реквизитами, суммой и робуксами без отправки в ТГ
+$('form').addEventListener('submit', function(e) {
   e.preventDefault();
 
-  var btn = e.target.querySelector('button[type="submit"]');
-  var okBox = $('ok');
   var nick = $('nk').value.trim();
   var contact = $('ct').value.trim();
-  var mode = $('m-rb').checked ? 'Через РБ+' : 'Через геймпасс';
-  var amount = $('oa').value;
+  var isRb = $('m-rb').checked;
+  var mode = isRb ? 'Через РБ+' : 'Через геймпасс';
+  var amount = +$('oa').value;
 
-  btn.disabled = true;
-  btn.textContent = 'Отправка...';
-  okBox.style.display = 'none';
+  var totalSum = isRb ? costRb(amount) : cost(amount);
+  var receivedRobux = isRb
+    ? amount
+    : Math.floor(Math.ceil(amount * 10 / 7) * 7 / 10);
 
-  try {
-    var res = await fetch('/api/order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        nick: nick,
-        contact: contact,
-        mode: mode,
-        amount: amount
-      })
-    });
+  pendingOrder = {
+    nick: nick,
+    contact: contact,
+    mode: mode,
+    amount: receivedRobux + ' R$ к получению (' + fmt(totalSum) + ' ₸)'
+  };
 
-    if (!res.ok) throw new Error('Ошибка отправки');
-
-    okBox.style.display = 'block';
-    e.target.reset();
-    updateCalc(amount, true);
-  } catch (err) {
-    alert('Не удалось отправить заказ. Попробуйте написать напрямую в Telegram: @OnlyLeave');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Отправить заказ';
-  }
+  $('ok').style.display = 'none';
+  $('pay-robux').textContent = fmt(receivedRobux) + ' R$';
+  $('pay-sum').textContent = fmt(totalSum) + ' ₸';
+  $('pay-box').style.display = 'block';
+  $('pay-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
+
+// Шаг 2: отправляем уведомление в ТГ только после нажатия «Я оплатил»
+var paidBtn = $('paid-btn');
+if (paidBtn) {
+  paidBtn.addEventListener('click', async function() {
+    if (!pendingOrder) {
+      alert('Сначала заполните форму и нажмите «Далее к оплате».');
+      return;
+    }
+
+    var btn = this;
+    var okBox = $('ok');
+    var currentAmt = +$('oa').value || 800;
+
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
+    okBox.style.display = 'none';
+
+    try {
+      var res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingOrder)
+      });
+
+      if (!res.ok) throw new Error('Ошибка отправки');
+
+      pendingOrder = null;
+      $('pay-box').style.display = 'none';
+      okBox.style.display = 'block';
+      $('form').reset();
+      updateCalc(currentAmt, true);
+    } catch (err) {
+      alert('Не удалось отправить уведомление. Попробуйте написать напрямую в Telegram: @OnlyLeave');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Я оплатил';
+    }
+  });
+}
 
 updateCalc(800, true);
 

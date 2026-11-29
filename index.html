@@ -132,7 +132,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 <body>
 <div class="wrap">
 <header>
- <a class="logo" href="#"><i></i>РобуксШоп</a>
+ <a class="logo" href="#"><i></i>голодные робуксы</a>
  <nav><a href="#reviews">Отзывы</a><a href="#faq">Вопросы</a><a href="#order">Заказ</a></nav>
 </header>
 
@@ -159,7 +159,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   </div>
  </div>
  <div class="calc" role="group" aria-label="Калькулятор Робуксов">
-  <div class="stock only-rb">Осталось <!-- ЧТОБЫ ИЗМЕНИТЬ ОСТАТОК, ПОМЕНЯЙТЕ ЧИСЛО ВНУТРИ СЛЕДУЮЩЕГО ТЕГА --><b id="stock">???</b> робуксов</div>
+  <div class="stock only-rb">Осталось <!-- ЧТОБЫ ИЗМЕНИТЬ ОСТАТОК, ПОМЕНЯЙТЕ ЧИСЛО ВНУТРИ СЛЕДУЮЩЕГО ТЕГА --><b id="stock">0</b> робуксов</div>
   <div class="tabs"><label for="m-gp">Через геймпасс</label><label for="m-rb">Через РБ+</label></div>
   <label for="amt">Сколько Робуксов нужно</label>
   <input id="amt" type="number" inputmode="numeric" min="100" max="50000" step="50" value="800">
@@ -189,6 +189,39 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   <a class="btn" href="https://t.me/golodcomm" target="_blank" rel="noopener">Читать отзывы в Telegram</a>
  </div>
 </section>
+<section id="order">
+ <h2>Заказ</h2>
+ <form class="req" id="form">
+  <div><label for="nk">Ник в Roblox</label><input id="nk" required autocomplete="off"></div>
+  <div><label for="ct">Telegram или номер телефона</label><input id="ct" required autocomplete="tel"></div>
+  <div><label>Способ получения</label><input class="only-gp" value="Через геймпасс" readonly aria-label="Способ получения"><input class="only-rb" value="Через РБ+" readonly aria-label="Способ получения"></div>
+  <div><label for="oa">Количество Робуксов</label><input id="oa" type="number" min="100" value="800" readonly></div>
+  <p class="note only-rb" style="margin:0">Для заказа через РБ+ аккаунт должен быть подтверждён, возраст 16+. Прайс дороже: 1 R$ = 6 ₸.</p>
+  <button class="btn" type="submit" style="margin-top:0">Далее к оплате</button>
+
+  <div id="pay-box" style="display:none;margin-top:4px;padding:18px;border-radius:16px;background:var(--glass);border:1px solid rgba(255,210,63,.5)">
+   <b style="display:block;font-size:18px;margin-bottom:10px">Реквизиты для оплаты</b>
+   <div class="pass" style="margin-top:0">
+    <div class="pr"><span>Получатель</span><b id="pay-holder">Асылбек С.</b></div>
+    <div class="pr">
+     <span>Карта</span>
+     <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <b id="pay-card">4400430375591812</b>
+      <button type="button" id="copy-card-btn" style="padding:4px 10px;border:0;border-radius:8px;background:var(--brand);color:var(--brand-ink);font-size:13px;font-weight:600;cursor:pointer">Копировать</button>
+     </span>
+    </div>
+    <div class="pr"><span>Сколько робуксов вы получите</span><b id="pay-robux" style="color:var(--accent)">800 R$</b></div>
+    <div class="pr"><span>Сумма к оплате</span><b id="pay-sum" style="color:var(--accent)">3 600 ₸</b></div>
+   </div>
+   <p class="note" style="margin:10px 0 14px">В комментарии к переводу укажите ник в Roblox. После оплаты нажмите кнопку ниже.</p>
+   <button class="btn" type="button" id="paid-btn" style="margin-top:0">Я оплатил</button>
+  </div>
+
+  <div class="ok" id="ok" role="status">Уведомление об оплате отправлено. Оператор проверит перевод и свяжется с вами.</div>
+ </form>
+ <p style="margin-top:20px">Официальный Telegram для связи: <a href="https://t.me/OnlyLeave" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600">@OnlyLeave</a>. Остальные аккаунты — фейки.</p>
+ <p class="note">поддержка в тг: @OnlyLeave</p>
+</section>
 
 <section id="faq">
  <h2>Частые вопросы</h2>
@@ -198,20 +231,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  <details><summary>Это официальный магазин Roblox?</summary><p>Нет. Сайт не связан с Roblox Corporation. Официальные Робуксы продаются только в самом Roblox и по подарочным картам. Покупая у стороннего продавца, вы действуете на свой риск, а правила платформы такие покупки не поддерживают.</p></details>
 </section>
 
-<section id="order">
- <h2>Заказ</h2>
- <form class="req" id="form">
-  <div><label for="nk">Ник в Roblox</label><input id="nk" required autocomplete="off"></div>
-  <div><label for="ct">Telegram или телефон</label><input id="ct" required autocomplete="tel"></div>
-  <div><label>Способ получения</label><input class="only-gp" value="Через геймпасс" readonly aria-label="Способ получения"><input class="only-rb" value="Через РБ+" readonly aria-label="Способ получения"></div>
-  <div><label for="oa">Количество Робуксов</label><input id="oa" type="number" min="100" value="800" readonly></div>
-  <p class="note only-rb" style="margin:0">Для заказа через РБ+ аккаунт должен быть подтверждён, возраст 16+. Прайс дороже: 1 R$ = 6 ₸.</p>
-  <button class="btn" type="submit" style="margin-top:0">Отправить заказ</button>
-  <div class="ok" id="ok" role="status">Заказ принят. Оператор свяжется с вами и подтвердит цену.</div>
- </form>
- <p style="margin-top:20px">Официальный Telegram для связи: <a href="https://t.me/OnlyLeave" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600">@OnlyLeave</a>. Остальные аккаунты — фейки.</p>
- <p class="note">поддержка в тг: @OnlyLeave</p>
-</section>
+
 </main>
 
 <footer>© 2026 голодныеРобуксы. Официальный Telegram: <a href="https://t.me/OnlyLeave" target="_blank" rel="noopener">@OnlyLeave</a>. Остальные аккаунты — фейки. Не связан с Roblox Corporation. Roblox и Robux являются товарными знаками их владельцев.</footer>
